@@ -16,3 +16,4 @@ export class CourseProgressRepository {
     return this.courseProgressModel.upsert(data);
   }
 }
+

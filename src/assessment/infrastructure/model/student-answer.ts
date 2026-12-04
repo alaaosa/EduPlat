@@ -59,6 +59,7 @@ export class StudentAnswer extends Model<
 
   @BelongsTo(() => Exam, { as: 'exam', foreignKey: 'examId' })
   declare exam: NonAttribute<Exam>;
+
   @ForeignKey(() => Attempt)
   @Column({
     type: DataType.INTEGER,
@@ -80,4 +81,10 @@ export class StudentAnswer extends Model<
     allowNull: false,
   })
   declare studentAnswerId: number;
+
+  @Column({
+    type: DataType.INTEGER,
+    allowNull: false,
+  })
+  declare version: number;
 }

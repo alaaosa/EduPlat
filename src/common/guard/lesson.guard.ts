@@ -39,17 +39,24 @@ export class UserEnrolled implements CanActivate {
       );
       if (!isEnrolled) throw new ForbiddenException('not allowed for you');
 
-      await this.redisService.client
+      const isOkay = await this.redisService.client
         .set(
           `enrolled:${userId.toString()}:${courseId.toString()}`,
           JSON.stringify(isEnrolled),
           'EX',
           7 * 24 * 60 * 60,
+          'NX',
         )
         .catch((err) => {
           this.logger.error("can't write in cache");
         }); // set userId in redis for 7 days
+
+      if (!isOkay)
+        this.logger.error('try to dublicate write in cache for userId');
     }
+
+    req.isEnrolled = true;
+
     return true;
   }
 }

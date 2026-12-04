@@ -1,7 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { SectionRepository } from '../infrastructure/persistence/sequelize/section.repo';
 import { CreateSectionDto } from '../presentation/dto/section.dto';
-import { CourseRepository } from '../infrastructure/persistence/sequelize/course.repo';
+import {
+  CourseRepository,
+  SectionRepository,
+} from '../infrastructure/persistence/sequelize';
 
 @Injectable()
 export class SectionService {

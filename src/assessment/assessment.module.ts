@@ -7,7 +7,6 @@ import { Ownership } from './domain/policy/ownership';
 import { AttemptRepository } from './infrastructure/repo/attempt';
 import { ExamRepository } from './infrastructure/repo/exam.repo';
 import { GradeRepository } from './infrastructure/repo/grade';
-import { ExamWorker } from './infrastructure/bullMQ/worker';
 import { HandleStudentAnswer } from './presentation/ws-gateway/handle-student-answer';
 import { Exam } from './infrastructure/model/exam';
 import { Attempt } from './infrastructure/model/attempt';
@@ -18,7 +17,6 @@ import { StudentAnswer } from './infrastructure/model/student-answer';
 import { Lesson } from '../lesson/models/lesson.model';
 import { LessonRepository } from '../lesson/repo/lesson.repo';
 import { CourseProgressModule } from '../learning/course/course-progress.module';
-import { HandleException } from '../db/db.service';
 import { Section } from '../learning/course/infrastructure/persistence/models/section.entity';
 import { EnrollmentModule } from '../enrollment/enrollment.module';
 
@@ -45,10 +43,8 @@ import { EnrollmentModule } from '../enrollment/enrollment.module';
     AttemptRepository,
     ExamRepository,
     GradeRepository,
-    ExamWorker,
     HandleStudentAnswer,
     LessonRepository,
-    HandleException,
   ],
   exports: [ExamService, ExamRepository, AttemptService, GradeService],
 })

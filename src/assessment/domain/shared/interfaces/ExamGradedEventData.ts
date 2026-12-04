@@ -9,3 +9,5 @@ export interface ExamGradedEventData {
   score: number;
   userId : number
 }
+
+

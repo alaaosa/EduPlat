@@ -1,13 +1,12 @@
 import { InjectModel } from '@nestjs/sequelize';
 import { Attempt } from '../model/attempt';
 import { CreationAttributes } from 'sequelize';
-import { HandleException } from 'src/db/db.service';
 import { AttemptStatus } from 'src/assessment/domain/shared/enum/attempt';
 import { Exam } from '../model/exam';
+import { duration } from 'node_modules/zod/v4/classic/iso.cjs';
 
 export class AttemptRepository {
   constructor(
-    private readonly handleException: HandleException,
     @InjectModel(Attempt) private readonly attemptModel: typeof Attempt,
   ) {}
 
@@ -16,36 +15,70 @@ export class AttemptRepository {
     userId: number,
     examId: number,
   ) {
-    return this.handleException.handle(async () =>
-      this.attemptModel.create({ ...data, userId, examId }),
-    );
+    return this.attemptModel.create({ ...data, userId, examId });
+  }
+
+  findOrCreateAttempt(
+    data: Omit<CreationAttributes<Attempt>, 'examId' | 'userId'>,
+    userId: number,
+    examId: number,
+  ): Promise<[Attempt, boolean]> {
+    return this.attemptModel.findOrCreate({
+      where: { userId, examId },
+      defaults: { userId, examId, ...data },
+    });
   }
 
   findAttemptDetails(attemptId: number) {
-    return this.handleException.handle(async () =>
-      this.attemptModel.findByPk(attemptId, {
-        attributes: ['examId', 'startedAt', 'expiresAt'],
-      }),
-    );
+    return this.attemptModel.findByPk(attemptId, {
+      attributes: ['examId', 'startedAt', 'expiresAt'],
+    });
   }
   findAttemptDetailsToSubmit(attemptId: number) {
-    return this.handleException.handle(async () =>
-      this.attemptModel.findByPk(attemptId, {
-        attributes: ['examId', 'userId', 'status'],
-        include: [
-          {
-            model: Exam,
-            as: 'exam',
-            attributes: ['type'],
-          },
-        ],
-      }),
-    );
+    return this.attemptModel.findByPk(attemptId, {
+      attributes: ['examId', 'userId', 'status', 'startedAt', 'expiresAt'],
+      include: [
+        {
+          model: Exam,
+          as: 'exam',
+          attributes: ['type'],
+        },
+      ],
+    });
   }
 
   updateAttemptStatus(id: number, status: AttemptStatus) {
-    return this.handleException.handle(async () =>
-      this.attemptModel.update({ status }, { where: { id } }),
-    );
+    return this.attemptModel.update({ status }, { where: { id } });
+  }
+
+  async getAttemptTime(id: number): Promise<
+    | {
+        examId: number;
+        attemptId: number;
+        userId: number;
+        duration: number;
+      }
+    | undefined
+  > {
+    const details = await this.attemptModel.findByPk(id, {
+      attributes: ['id', 'examId', 'userId'],
+      include: [
+        {
+          model: Exam,
+          as: 'exam',
+          attributes: ['duration'],
+          required: true,
+        },
+      ],
+    });
+
+    return details
+      ? {
+          examId: details.examId,
+          attemptId: details.id,
+          userId: details.userId,
+          duration: details.exam.duration,
+        }
+      : undefined;
   }
 }

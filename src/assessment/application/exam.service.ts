@@ -63,7 +63,7 @@ export class ExamService {
 
     if (examDetails.attempts.length > 0) {
       return {
-        message: 'You have already attempted this quiz',
+        message: 'You have already attempted this exam',
         score: examDetails.attempts[0].grade.score,
       };
     }

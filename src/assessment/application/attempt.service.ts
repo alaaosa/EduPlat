@@ -1,5 +1,4 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -7,12 +6,6 @@ import {
 import { AttemptRepository } from '../infrastructure/repo/attempt';
 import { ExamRepository } from '../infrastructure/repo/exam.repo';
 import { AttemptStatus } from '../domain/shared/enum/attempt';
-import { InjectQueue } from '@nestjs/bullmq';
-import { queueNames } from 'src/common/queue';
-import { Queue } from 'bullmq';
-import { ExamTypes } from '../domain/shared/enum/types-of-exam';
-import { ExamMap } from './mappers/exam-map';
-import { RedisService } from 'src/redis/redis.service';
 import { GradeService } from './grade.service';
 import EventEmitter2 from 'eventemitter2';
 
@@ -21,20 +14,32 @@ export class AttemptService {
   constructor(
     private readonly attemptRepository: AttemptRepository,
     private readonly examRepository: ExamRepository,
-    @InjectQueue(queueNames.EXAM) private readonly examQueue: Queue,
-    private readonly examMap: ExamMap,
-    private readonly redisService: RedisService,
+    private readonly gradeService: GradeService,
     private readonly eventEmmitter: EventEmitter2,
   ) {}
 
-  // DELETE LESSON GUARD FROM CONTRLLER
-  async start(examId: number, userId: number, type: ExamTypes) {
-    const [exam, isEligiable] = await Promise.all([
-      this.examRepository.findByExamId(examId),
-      this.examMap.getDataForExam(type, examId, userId),
-    ]).catch((err) => {
-      throw new BadRequestException(err);
-    });
+  // LESSON GUARD FROM CONTRLLER
+  /**
+   *
+   * @param examId
+   * @param userId
+   * @param type
+   * @param isEnrolled - get from lesson guard
+   * @returns exam details with questions and answers
+   */
+  async start(
+    examId: number,
+    userId: number,
+    isEnrolled: boolean, // => get from lesson guard
+  ): Promise<{
+    duration: number;
+    questions: any[];
+    attemptId: number;
+    examId: number;
+  }> {
+    if (!isEnrolled) throw new ForbiddenException('not allowed for you');
+    const exam =
+      await this.examRepository.findQuestionsAndAnswersByExamId(examId);
 
     if (!exam) throw new NotFoundException('exam not found');
 
@@ -46,43 +51,55 @@ export class AttemptService {
       status: AttemptStatus.IN_PROGRESS,
     };
 
-    const attempt = await this.attemptRepository.create(data, userId, examId);
+    const [attempt, isCreated] =
+      await this.attemptRepository.findOrCreateAttempt(data, userId, examId);
 
-    await this.redisService.client
-      .set(
-        `exam-${userId}-${attempt.id}`,
-        JSON.stringify({ examId, userId, attemptId: attempt.id, isEligiable }),
-        'EX',
-        60 * exam.duration,
-      )
-      .catch((err) => {
-        throw new BadRequestException(err);
-      });
+    if (attempt.status !== AttemptStatus.IN_PROGRESS) {
+      throw new ForbiddenException('attempt was already submitted or expired');
+    }
 
-    await this.examQueue
-      .add(
-        'exit-exam',
-        { userId, attemptId: attempt.id },
-        {
-          delay: 1000 * 60 * exam.duration,
-          jobId: `exam-${userId}-${attempt.id}`,
-        },
-      )
-      .catch((err) => {
-        throw new BadRequestException(err);
-      });
-    return exam;
+    if (!isCreated)
+      this.checkAttemptDates(attempt.startedAt, attempt.expiresAt);
+
+    return {
+      duration: exam.duration,
+      questions: this.covertQuestionsToView(exam.mcq_tf_questions),
+      attemptId: attempt.id,
+      examId: exam.id,
+    };
   }
 
-  async checkAttempt(attemptId: number, time_of_answer: Date) {
+  private covertQuestionsToView(questions: any[]) {
+    return questions.map((q) => ({
+      id: q.id,
+      question: q.question,
+      type: q.type,
+      answers: q.mcq_tf_answers.map((a) => ({
+        id: a.id,
+        answer: a.answer,
+      })),
+    }));
+  }
+
+  async checkAttempt(attemptId: number, timeOfAnswer: Date = new Date()) {
     const attempt = await this.attemptRepository.findAttemptDetails(attemptId);
     if (!attempt) throw new NotFoundException('attempt not found');
+    this.checkAttemptDates(attempt.startedAt, attempt.expiresAt, timeOfAnswer);
+  }
+
+  private checkAttemptDates(
+    startedAt: Date,
+    expiresAt: Date,
+    time_of_answer: Date = new Date(),
+  ) {
+    if (!startedAt || !expiresAt)
+      throw new NotFoundException('attempt not found');
 
     const time = new Date(time_of_answer).getTime();
-    const startedAt = new Date(attempt.startedAt).getTime();
-    const expiresAt = new Date(attempt.expiresAt).getTime();
+    const startDate = new Date(startedAt).getTime();
+    const expiresDate = new Date(expiresAt).getTime();
 
-    if (time < startedAt || time > expiresAt)
+    if (time < startDate || time > expiresDate)
       throw new ForbiddenException('exam time finished');
   }
 
@@ -93,11 +110,13 @@ export class AttemptService {
     if (attempt.userId !== userId)
       throw new ForbiddenException('attempt does not belong to this user');
 
-    if (
-      attempt.status !== AttemptStatus.IN_PROGRESS &&
-      attempt.status !== AttemptStatus.SUBMITTED
-    )
-      throw new ForbiddenException('attempt not in progress');
+    this.checkAttemptDates(attempt.startedAt, attempt.expiresAt);
+
+    let allowed = [AttemptStatus.IN_PROGRESS, AttemptStatus.SUBMITTED].includes(
+      attempt.status,
+    );
+
+    if (!allowed) throw new ForbiddenException('attempt not in progress');
 
     if (attempt.status === AttemptStatus.IN_PROGRESS) {
       await this.attemptRepository.updateAttemptStatus(
@@ -106,13 +125,7 @@ export class AttemptService {
       );
     }
 
-    await this.redisService.client
-      .del(`exam-${userId}-${attemptId}`)
-      .catch((err) => {
-        throw new BadRequestException(err);
-      });
-
-    await this.eventEmmitter.emitAsync(`exam.submitted`, {
+    this.eventEmmitter.emit(`exam.submitted`, {
       idempotency_key: `exam-submitted-${attempt.id}`,
       examId: attempt.examId,
       userId,

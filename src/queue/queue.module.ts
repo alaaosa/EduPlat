@@ -8,16 +8,7 @@ import { queueNames } from 'src/common/queue';
     BullModule.registerQueue(
       { name: queueNames.SEND_EMAIL },
       { name: queueNames.USER },
-      { name: queueNames.EXAM },
       { name: queueNames.QUEST },
-      {
-        name: queueNames.ASSESSMENT,
-        defaultJobOptions: {
-          removeOnComplete: true,
-          attempts: 3,
-          backoff: { type: 'exponential', delay: 5000 },
-        },
-      },
       {
         name: queueNames.BADGE,
         defaultJobOptions: {

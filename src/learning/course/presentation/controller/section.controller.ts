@@ -6,7 +6,7 @@ import {
   Post,
   Req,
 } from '@nestjs/common';
-import { SectionService } from '../../application/section.service';
+import { SectionService } from '../../application';
 import { Auth } from 'src/common/decorators/decomposition.decorater';
 import { UserRoles } from 'src/common/enum';
 import type { Request } from 'express';

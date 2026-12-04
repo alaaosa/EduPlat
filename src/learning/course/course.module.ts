@@ -2,9 +2,16 @@ import { Module } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
 import { CourseController } from './presentation/controller/course.controller';
 import { SectionController } from './presentation/controller/section.controller';
-import { CourseService } from './application/course.service';
-import { SectionService } from './application/section.service';
-import { SectionRepository } from './infrastructure/persistence/sequelize/section.repo';
+import {
+  CourseService,
+  CourseAuthoringService,
+  CourseReviewService,
+  CourseCatalogService,
+  CourseStudentViewService,
+  CourseLifecycleService,
+  SectionService,
+} from './application';
+import { SectionRepository } from './infrastructure/persistence/sequelize';
 import { Section } from './infrastructure/persistence/models/section.entity';
 import { AssessmentModule } from '../../assessment/assessment.module';
 import { InstructerModule } from '../../instructer/instructer.module';
@@ -39,6 +46,11 @@ import { CourseReject } from './infrastructure/persistence/models/course.reject'
   controllers: [CourseController, SectionController],
   providers: [
     CourseService,
+    CourseAuthoringService,
+    CourseReviewService,
+    CourseCatalogService,
+    CourseStudentViewService,
+    CourseLifecycleService,
     SectionService,
     SectionRepository,
     DeleteRejectedCourseReasons,

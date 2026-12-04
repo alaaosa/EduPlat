@@ -2,43 +2,56 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
 import { Grade } from '../model/grade';
 import { StudentAnswer } from '../model/student-answer';
-import { HandleException } from 'src/db/db.service';
 import { CreationAttributes } from 'sequelize';
 
 @Injectable()
 export class GradeRepository {
   constructor(
-    private readonly handleException: HandleException,
     @InjectModel(Grade) private readonly gradeModel: typeof Grade,
     @InjectModel(StudentAnswer)
     private readonly studentAnswerModel: typeof StudentAnswer,
   ) {}
 
-  saveStudentAnswer(
+  saveStudentAnswers(
     data: Omit<
       CreationAttributes<StudentAnswer>,
-      'userId' | 'examId' | 'attemptId'
-    >,
+      'id' | 'userId' | 'examId' | 'attemptId'
+    >[],
     userId: number,
     examId: number,
     attemptId: number,
   ) {
-    return this.handleException.handle(async () =>
-      this.studentAnswerModel.upsert({ ...data, userId, examId, attemptId }),
+    if (data.length === 0) return Promise.resolve([]);
+    return this.studentAnswerModel.bulkCreate(
+      data.map((answer) => ({ ...answer, userId, examId, attemptId })),
+      {
+        updateOnDuplicate: [
+          'studentAnswerId',
+          'attemptId',
+          'createdAt',
+          'updatedAt',
+        ],
+      },
     );
   }
 
-  getStudentAnswersByExamIdAndUserId(examId: number, userId: number) {
-    return this.handleException.handle(async () => {
-      const answers = await this.studentAnswerModel.findAll({
-        where: { examId, userId },
-        attributes: ['questionId', 'studentAnswerId'],
-      });
-      return answers.map((answer) => ({
-        id: answer.questionId,
-        answerId: answer.studentAnswerId,
-      }));
+  async getStudentAnswersByExamIdAndUserId(
+    examId: number,
+    userId: number,
+    attemptId: number,
+  ) {
+    const answers = await this.studentAnswerModel.findAll({
+      where: { examId, userId, attemptId },
+      attributes: ['questionId', 'studentAnswerId'],
     });
+    return answers.map((answer) => ({
+      id: answer.questionId,
+      answerId: answer.studentAnswerId,
+    }));
+  }
+
+  findGradeByAttempt(attemptId: number) {
+    return this.gradeModel.findOne({ where: { attemptId } });
   }
 
   saveGrade(
@@ -47,8 +60,6 @@ export class GradeRepository {
     examId: number,
     attemptId: number,
   ) {
-    return this.handleException.handle(async () =>
-      this.gradeModel.upsert({ ...data, userId, examId, attemptId }),
-    );
+    return this.gradeModel.upsert({ ...data, userId, examId, attemptId });
   }
 }

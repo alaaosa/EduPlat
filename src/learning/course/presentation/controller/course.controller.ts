@@ -10,10 +10,9 @@ import {
   Post,
   Query,
   Req,
-  UseFilters,
   UseGuards,
 } from '@nestjs/common';
-import { CourseService } from '../../application/course.service';
+import { CourseService } from '../../application';
 import {
   AddPriceDTO,
   CreateCourseDto,

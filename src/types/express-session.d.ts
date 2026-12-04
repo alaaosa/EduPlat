@@ -13,10 +13,13 @@ declare module 'express-session' {
 
 declare module 'express' {
   interface Request {
+    // ?
     user: {
       id: number;
       email: string;
       name: string;
     };
+
+    isEnrolled?: boolean;
   }
 }

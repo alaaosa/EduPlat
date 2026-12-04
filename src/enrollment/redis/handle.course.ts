@@ -2,9 +2,9 @@ import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from 'src/redis/redis.service';
 
 @Injectable()
-export class RedisCourse {
+export class EnrollmentRedis {
   constructor(private readonly redisService: RedisService) {}
-  private readonly logger = new Logger(RedisCourse.name);
+  private readonly logger = new Logger(EnrollmentRedis.name);
   async getIsEnrolled(userId: number, courseId: number) {
     const isEnrolled = await this.redisService.client
       .get(`enrolled:${userId.toString()}:${courseId.toString()}`)

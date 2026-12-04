@@ -5,62 +5,51 @@ import {
 } from '@nestjs/common';
 import { GradeRepository } from '../infrastructure/repo/grade';
 import { StudentAnswerDTO } from '../presentation/dto/student-answer';
-import { ExamMap } from './mappers/exam-map';
-import { RedisService } from 'src/redis/redis.service';
 import { ExamRepository } from '../infrastructure/repo/exam.repo';
 import { GradeEntity } from '../domain/entity/grade';
 import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { ExamTypes } from '../domain/shared/enum/types-of-exam';
-import { ExamGradedEventData } from '../domain/shared/interfaces';
+import { ExamGradedEventData } from '../domain/shared/interfaces/ExamGradedEventData';
+import { PromiseAll } from 'src/common/functions/handle.promise.all';
+import { AttemptRepository } from '../infrastructure/repo/attempt';
 
 @Injectable()
 export class GradeService {
   constructor(
     private readonly gradeRepo: GradeRepository,
     private readonly examRepo: ExamRepository,
-    private readonly examMap: ExamMap,
-    private readonly redisService: RedisService,
+    private readonly attemptRepository: AttemptRepository,
     private readonly eventEmitter: EventEmitter2,
   ) {}
 
-  async saveStudentAnswer(
-    dto: StudentAnswerDTO,
-    userId: number,
-    examId: number,
-    attemptId: number,
-  ) {
-    const results = await this.redisService.client
-      .get(`exam-${userId}-${attemptId}`)
-      .catch((err) => {
-        throw new BadRequestException('Error saving answer');
-      });
+  async saveStudentAnswer(dto: StudentAnswerDTO, userId: number, attemptId: number) {
+    let result:
+      | {
+          examId: number;
+          userId: number;
+          attemptId: number;
+          duration: number;
+        }
+      | undefined;
 
-    if (!results) {
-      await this.examMap.getDataForExam(dto.examType, examId, userId);
-    } else {
-      const data = JSON.parse(results) as {
-        examId: number;
-        userId: number;
-        attemptId: number;
-        isEligiable: boolean;
-      };
+    result = await this.attemptRepository.getAttemptTime(attemptId);
+    if (!result) throw new ForbiddenException('not allowed');
 
-      if (
-        data.examId !== examId ||
-        data.userId !== userId ||
-        data.attemptId !== attemptId ||
-        !data.isEligiable
-      ) {
-        throw new ForbiddenException(
-          'You are not allowed to submit answers for this exam',
-        );
-      }
+    if (result.userId !== userId || result.attemptId !== attemptId) {
+      throw new ForbiddenException(
+        'You are not allowed to submit answers for this exam',
+      );
     }
 
-    await this.gradeRepo.saveStudentAnswer(
-      { questionId: dto.questionId, studentAnswerId: dto.answerId },
+    await this.gradeRepo.saveStudentAnswers(
+      [{
+        questionId: dto.questionId,
+        studentAnswerId: dto.answerId,
+        createdAt: new Date(),
+        version: 1,
+      }],
       userId,
-      examId,
+      result.examId,
       attemptId,
     );
   }
@@ -74,24 +63,19 @@ export class GradeService {
     studentName: string;
     type: string;
   }) {
-    const result = await this.redisService.client.set(
-      `${payload.idempotency_key}`,
-      JSON.stringify({ examId: payload.examId, userId: payload.userId }),
-      'EX',
-      60 * 60,
-      'NX',
-    );
-
-    if (!result) return;
-
+    const { idempotency_key, examId, userId, attemptId, studentName, type } =
+      payload;
+    const existingGrade = await this.gradeRepo.findGradeByAttempt(attemptId);
+    if (existingGrade) return { score: existingGrade.score };
     try {
-      const { examId, userId } = payload;
-      const [exam, answers] = await Promise.all([
+      const [exam, answers] = await PromiseAll([
         this.examRepo.findByExamIdToGrade(examId),
-        this.gradeRepo.getStudentAnswersByExamIdAndUserId(examId, userId),
-      ]).catch(() => {
-        throw new BadRequestException('Error grading exam');
-      });
+        this.gradeRepo.getStudentAnswersByExamIdAndUserId(
+          examId,
+          userId,
+          attemptId,
+        ),
+      ]);
 
       if (!exam || !answers || answers.length === 0)
         throw new BadRequestException('Exam not found');
@@ -103,29 +87,25 @@ export class GradeService {
         { score: studentGrade },
         userId,
         examId,
-        payload.attemptId,
+        attemptId,
       );
 
       const isPassed = studentGrade >= exam.passingScore;
-      if (payload.type === ExamTypes.FINAL) {
-        await this.eventEmitter.emitAsync(
-          `exam.${payload.type}.graded`,
-          {
-            idempotency_key: payload.idempotency_key,
-            studentName: payload.studentName,
-            examId,
-            type: payload.type,
-            isPassed,
-            score: studentGrade,
-            userId,
-          } satisfies ExamGradedEventData,
-        );
+      if (type === ExamTypes.FINAL) {
+        await this.eventEmitter.emitAsync(`exam.${type}.graded`, {
+          idempotency_key,
+          studentName,
+          examId,
+          type,
+          isPassed,
+          score: studentGrade,
+          userId,
+        } satisfies ExamGradedEventData);
       }
 
       return { score: studentGrade, isPassed };
     } catch (error) {
       // Allow a retry to grade again if persistence or event delivery failed.
-      await this.redisService.client.del(payload.idempotency_key).catch(() => 0);
       throw error;
     }
   }

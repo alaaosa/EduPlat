@@ -21,8 +21,13 @@ export class StripeGateway {
         throw new BadGatewayException(err.message);
       });
 
-    return account.charges_enabled && account.payouts_enabled;
+    const result = account.charges_enabled && account.payouts_enabled;
+
+    if (!result) throw new BadRequestException("Can't Recieve Money!!");
+
+    return result;
   }
+
 
   async authToken(code: string): Promise<string | undefined> {
     const res = await this.stripe.oauth.token({

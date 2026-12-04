@@ -56,6 +56,16 @@ export class InstructerService {
     return instructer;
   }
 
+  async chackStripeAccoundIdExist(instructorId: number): Promise<string> {
+    const instructer =
+      await this.instructorRepository.getAccountIdByInstructerId(instructorId);
+    if (!instructer || !instructer.stripeAccountId)
+      throw new ForbiddenException(
+        'connect your stripe account first to send course for review',
+      );
+    return instructer.stripeAccountId;
+  }
+
   getInstructerData(instructerId: number, tab: string, subTab?: string) {
     const handler = this.get[tab];
     if (!handler) throw new NotFoundException('Tab Not Found');

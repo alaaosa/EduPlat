@@ -25,14 +25,13 @@ export class HandleStudentAnswer
     private readonly gradeService: GradeService,
   ) {}
   handleDisconnect(client: any) {
-    throw new Error('Method not implemented.');
   }
   handleConnection(client: Socket) {
     const user = this.tokenService.verify(client.handshake.auth.token);
 
     if (!user) throw new WsException('user not found');
 
-    client.data.details;
+    // client.data.details;
 
     client.data.user = user;
   }
@@ -51,6 +50,6 @@ export class HandleStudentAnswer
     // });
 
     await this.attemptService.checkAttempt(data.attemptId, new Date());
-    await this.gradeService.saveStudentAnswer(data, userId);
+    await this.gradeService.saveStudentAnswer(data, userId, data.attemptId);
   }
 }

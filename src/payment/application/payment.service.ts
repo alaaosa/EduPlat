@@ -7,7 +7,7 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import {randomUUID} from 'crypto'
+import { randomUUID } from 'crypto';
 import { Request } from 'express';
 import type { Event, Stripe } from 'stripe';
 import { PurchasableTypes } from '../domain/enum/purchasable-types.enum';
@@ -18,6 +18,7 @@ import { PaymentRepository } from '../infrastructure/repo/payment.repo';
 import { InstructerRepository } from 'src/instructer/repo/instructor';
 import { PaymentEntity } from 'src/payment/domain/entity';
 import { StripeGateway } from 'src/payment/infrastructure/stripe/stripe.payment.gateway';
+import { EnrollmentRedis } from 'src/enrollment/redis/handle.course';
 
 @Injectable()
 export class PaymentService {
@@ -148,7 +149,7 @@ export class PaymentService {
     }
 
     this.eventEmmiter2.emit(`payment.${type}.successfully`, {
-      idempotency_key : randomUUID(),
+      idempotency_key: randomUUID(),
       title,
       email,
       type,
@@ -162,6 +163,7 @@ export class PaymentService {
         JSON.stringify(true),
         'EX',
         7 * 24 * 60 * 60,
+        'NX',
       )
       .catch((err) => {
         this.logger.error("can't write in cache");

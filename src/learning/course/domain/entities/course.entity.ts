@@ -63,10 +63,11 @@ export class CourseEntity {
 
     if (
       (states.numGoals && states.numAudiences && states.numRequirements) === 0
-    )
+    ) {
       throw new CourseDomainError(
         'Course must have goals, audiences, and requirements',
       );
+    }
   }
 
   updateStatusToPublish() {

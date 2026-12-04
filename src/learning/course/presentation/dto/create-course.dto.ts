@@ -1,27 +1,21 @@
 import { Transform, Type } from 'class-transformer';
 import {
   ArrayMinSize,
-  ArrayNotEmpty,
   IsArray,
   IsDefined,
-  IsEmail,
   IsEnum,
   IsInt,
   IsNotEmpty,
-  IsNumber,
   IsOptional,
-  IsPositive,
   IsString,
   Min,
   MinLength,
-  Validate,
   ValidateNested,
 } from 'class-validator';
 import {
   CourseCategory,
   CourseLanguage,
   CourseLevel,
-  CourseStatus,
 } from '../../domain/enums';
 import { PartialType } from '@nestjs/mapped-types';
 import { Action } from '../../domain/enums/approv-enum';
@@ -107,18 +101,10 @@ export class UpdateCourseDto extends PartialType(CreateCourseDto) {}
 export class updateCourseStatusDto {
   @IsEnum(Action, { message: 'Invalid course status' })
   declare action: Action;
-  @IsEnum(CourseStatus, { message: 'Invalid course status' })
-  declare status: CourseStatus;
+  @IsOptional()
   @IsString()
   @IsNotEmpty({ message: 'Reason is required when rejecting a course' })
   declare reason: string;
-
-  @IsPositive()
-  @IsInt()
-  instructerId!: number;
-
-  @IsEmail()
-  instructerEmail!: string;
 }
 
 export class AddPriceDTO {
