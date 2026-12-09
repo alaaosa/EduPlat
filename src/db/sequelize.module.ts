@@ -12,7 +12,7 @@ import { SequelizeModule } from '@nestjs/sequelize';
 
       database: process.env.SQL_DB,
       autoLoadModels: true,
-      synchronize: true,
+      synchronize: false,
       dialectOptions: {
         options: {
           encrypt: false,

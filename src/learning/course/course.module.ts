@@ -13,7 +13,6 @@ import {
 } from './application';
 import { SectionRepository } from './infrastructure/persistence/sequelize';
 import { Section } from './infrastructure/persistence/models/section.entity';
-import { AssessmentModule } from '../../assessment/assessment.module';
 import { InstructerModule } from '../../instructer/instructer.module';
 import { PaymentModule } from '../../payment/payment.module';
 import { EnrollmentModule } from '../../enrollment/enrollment.module';
@@ -37,7 +36,6 @@ import { CourseReject } from './infrastructure/persistence/models/course.reject'
       CourseReject,
       Section,
     ]),
-    AssessmentModule,
     InstructerModule,
     PaymentModule,
     MeilisearchModule,

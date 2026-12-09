@@ -23,7 +23,6 @@ import { ApolloDriver, ApolloDriverConfig } from '@nestjs/apollo';
 import { LearningModule } from './learning/learning.module';
 import { PromotionModule } from './promotion/promotion.module';
 import { CommunityModule } from './community/community.module';
-import { CertificateModule } from './certificate/certificate.module';
 import { LessonModule } from './lesson/lesson.module';
 import { AppExceptionFilter } from './common/exceptions';
 @Module({
@@ -59,7 +58,6 @@ import { AppExceptionFilter } from './common/exceptions';
     LearningModule,
     PromotionModule,
     CommunityModule,
-    CertificateModule,
     LessonModule,
   ],
   controllers: [],

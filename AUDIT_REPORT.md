@@ -68,8 +68,8 @@
 | 6. مدة الدورة | **جزئي** | Mux `asset.duration` هو مصدر المدة في webhook. `CourseRepository.updateCourseDuration` يحدّث `total_duration` ويبدو أنه يضيف مدة كل فيديو جديدًا؛ حذف الفيديو/استبداله أو تكرار webhook قد يترك المجموع خاطئًا. استعلام course repository يحسب أحيانًا SUM من video durations، لذا هناك أكثر من مسار عرض/حفظ يحتاج تحقق. الدقة تعتمد على metadata من Mux. |
 | 7. التسجيل/Enrollment | **جزئي** | enrollment controller وservices في `src/enrollment` و`src/learning/enrollment` فارغة تقريبًا. Enrollment فعلي يُنشأ عبر حدث `payment.course.successfully` بعد الدفع. لا أرى مسارًا مباشرًا للتسجيل المجاني أو اليدوي. Stripe checkout موجود لكن URLs الثابتة تعطل تجربة الدفع الواقعية؛ شرط الوصول يعتمد enrollment record وRedis cache. |
 | 8. التقدم | **جزئي** | `VideoHandler` و`VideoRepository` يسجلان تقدم فيديو و`CourseProgressService` يحسب نسبة إنجاز الدورة من عناصر مطلوبة. لكن `src/learning/progress/ProgressController` وservice فارغان، فلا يوجد API ظاهر لتحديث التقدم من واجهة الفيديو. لا يمكن الجزم بأن تدفق الحفظ متاح للمستخدم من HTTP. |
-| 9. الاختبارات/Quiz | **جزئي** | Quiz create يضيف MCQ/TF فقط ويشترط سؤالًا واحدًا على الأقل. لكن `QuizController.create` و`findById` غير محميين بـAuth/Role؛ يمكن لأي مستخدم إنشاء/قراءة إعداد quiz. `assessment2` يوفّر start/answer/submit محمية للطالب، مع مدة وانتهاء attempt. تعدد المحاولات غير مسموح بحسب فحص attempt الموجود. essay غير مدعوم في strategy الحالية. |
-| 10. التصحيح | **جزئي** | `McqService.grade` يصحح MCQ/TF ويحسِب النسبة، والنتائج تحفظ في attempt عبر `AssessmentService`. لا يوجد essay/manual grading path واضح. توجد نسخة assessment ثانية ومسارات legacy، ما يصعب تحديد المسار الوحيد المعتمد. |
+| 9. الاختبارات/Quiz | **محذوف** | تم حذف موديول assessment ومسارات الاختبارات المرتبطة به من السيرفر. |
+| 10. التصحيح | **محذوف** | تم حذف خدمات التصحيح والمحاولات المرتبطة بموديول assessment من السيرفر. |
 | 11. المجموعات | **جزئي** | `src/community/group` يوفّر CRUD للمجموعة والعضوية والمحادثة مع تحقق عضوية/إدارة. لا يظهر ربط المجموعات بالدورات أو الاختبارات أو تكليفها، ولا مسار واضح لعرض محتوى تعليمي بحسب المجموعة. هذه ليست مجموعات صفية مكتملة لـMVP. |
 | 12. لوحات admin/instructor | **جزئي إلى مفقود** | توجد `StudentDashboardResolver` محمية بـAuthGuard. `src/instructer/instructer.controller.ts` ومسارات الدورات تعرض بيانات instructor جزئيًا. لا أجد لوحة admin متكاملة للطلاب والنتائج وإحصاءات الدورة. لا يوجد كود frontend في المستودع لإثبات العرض. |
 
@@ -101,7 +101,7 @@
 - `TODO.md` يذكر مهام غير منجزة مرتبطة بإنهاء attempts بعد 5 دقائق، اكتشاف فقدان الاتصال بالامتحان، وإشعار إتمام الاختبار بالبريد وداخل التطبيق.
 - `TODO.md` يذكر أيضًا إضافة duration للـquiz، والتحقق من الضغط المزدوج على كود coupon.
 - أجزاء كثيرة للميزات الإضافية (gamification, certificates, reviews, chat) موجودة، لكنها خارج الحد الأدنى ولا تثبت اكتمال رحلة MVP.
-- هناك تعريفات/وحدات legacy أو متوازية (مثل `src/assessment` و`src/payment1` import في `app.module.ts` بجانب `src/payment`)؛ يلزم توضيح المعتمد، وبعض المسارات الفارغة أو القديمة قد تكون مضللة.
+- هناك تعريفات/وحدات legacy أو متوازية (مثل `src/payment1` import في `app.module.ts` بجانب `src/payment`)؛ يلزم توضيح المعتمد، وبعض المسارات الفارغة أو القديمة قد تكون مضللة.
 
 ## 5. الخلاصة
 

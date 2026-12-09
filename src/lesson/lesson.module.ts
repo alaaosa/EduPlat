@@ -10,7 +10,6 @@ import { VideoRepository } from './repo/video.repo';
 import { VideoHandler } from './services/video.service';
 import { LessonHandler } from './handler/lesson';
 import { CourseProgressModule } from '../learning/course/course-progress.module';
-import { AssessmentModule } from '../assessment/assessment.module';
 import { MuxModule } from '../mux/mux.module';
 import { HandleException } from '../db/db.service';
 import { EnrollmentModule } from 'src/enrollment/enrollment.module';
@@ -19,7 +18,6 @@ import { EnrollmentModule } from 'src/enrollment/enrollment.module';
   imports: [
     SequelizeModule.forFeature([Lesson, Video, Progress]),
     CourseProgressModule,
-    AssessmentModule,
     EnrollmentModule,
     MuxModule,
   ],

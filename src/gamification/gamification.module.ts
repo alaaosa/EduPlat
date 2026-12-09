@@ -9,7 +9,6 @@ import { Reward } from './infrastructure/models/reward/reward';
 import { RewardUser } from './infrastructure/models/reward/reward.user';
 import { DiscountReward } from './infrastructure/models/reward/types/discount_reward';
 import { BadgeRepository } from './infrastructure/repo/badge.repo';
-import { CompleteCourse } from './application/use-cases/badge';
 import { RewardService } from './application/reward.service';
 import { RewardHandler } from './application/handlers/reward-handler';
 import { RewardRepository } from './infrastructure/repo/reward.repo';
@@ -32,7 +31,6 @@ import { GamificationEventReceipt } from './infrastructure/models/badge/gamifica
     HandleException,
     BadgeRepository,
     BadgeWorker,
-    CompleteCourse,
     BadgeQueue,
     { provide: 'IBadge', useExisting: BadgeQueue },
     RewardRepository,

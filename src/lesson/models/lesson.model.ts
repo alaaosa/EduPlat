@@ -16,7 +16,6 @@ import type {
   InferCreationAttributes,
   NonAttribute,
 } from 'sequelize';
-import { Exam } from 'src/assessment/infrastructure/model/exam';
 
 @Table({
   tableName: 'lessons',

@@ -4,10 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PromiseAll } from 'src/common/functions/handle.promise.all';
 import { EnrollmentRepository } from '../../../enrollment/repo/enrollment.repo';
-import { ExamRepository } from 'src/assessment/infrastructure/repo/exam.repo';
-import { ExamTypes } from 'src/assessment/domain/shared/enum/types-of-exam';
 import { EnrollmentRedis } from '../../../enrollment/redis/handle.course';
 import { CourseRepository } from '../infrastructure/persistence/sequelize';
 import { CourseStatus } from '../domain/enums';
@@ -17,7 +14,6 @@ export class CourseStudentViewService {
   constructor(
     private readonly enrollmentRepo: EnrollmentRepository,
     private readonly courseRepository: CourseRepository,
-    private readonly examRepository: ExamRepository,
     private readonly redisCourse: EnrollmentRedis,
   ) {}
   async getCoursePreview(courseId: number, userId: number) {
@@ -44,13 +40,9 @@ export class CourseStudentViewService {
     //coursePreview => contains all sections ('id' , 'title' , 'description')
     // and lessons ("id" , "type" , "decription")
 
-    const [coursePreview, finalExam] = await PromiseAll([
-      this.courseRepository.coursePreview(courseId),
-      this.examRepository.findExamDetails(courseId, ExamTypes.FINAL, userId),
-    ]);
+    const coursePreview = await this.courseRepository.coursePreview(courseId);
 
-    if (!coursePreview || !finalExam)
-      throw new NotFoundException('content not found');
+    if (!coursePreview) throw new NotFoundException('content not found');
 
     const allowed = [
       CourseStatus.ARCHIVED,
@@ -66,7 +58,6 @@ export class CourseStudentViewService {
 
     return {
       coursePreview,
-      finalExam,
     };
   }
 }

@@ -8,7 +8,6 @@ import { Section } from 'src/learning/course/infrastructure/persistence/models/s
 import { Course } from 'src/learning/course/infrastructure/persistence/models/course.entity';
 import { Enrollment } from 'src/enrollment/entities/enrollment.entity';
 import { Progress } from '../models/lesson.user';
-import { Exam } from 'src/assessment/infrastructure/model/exam';
 
 @Injectable()
 export class LessonRepository {
@@ -66,12 +65,6 @@ export class LessonRepository {
           {
             model: Video,
             as: 'video',
-            attributes: ['id', 'duration'],
-            required: false,
-          },
-          {
-            model: Exam,
-            as: 'exam',
             attributes: ['id', 'duration'],
             required: false,
           },
